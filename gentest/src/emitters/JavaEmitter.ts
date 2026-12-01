@@ -178,6 +178,7 @@ export class JavaEmitter extends Emitter {
   emitTestPrologue(
     name: string,
     experiments: string[],
+    errata: string | null,
     disabled: boolean,
   ): void {
     this.push('@Test');
@@ -194,6 +195,9 @@ export class JavaEmitter extends Emitter {
           toJavaUpper(experiment) +
           ', true);',
       );
+    }
+    if (errata != null) {
+      this.push('config.setErrata(YogaErrata.' + toJavaUpper(errata) + ');');
     }
     this.push('');
   }
@@ -310,6 +314,10 @@ export class JavaEmitter extends Emitter {
 
   setFlexShrink(node: string, value: string): void {
     this.push(node + '.setFlexShrink(' + value + 'f);');
+  }
+
+  setOrder(node: string, value: string): void {
+    this.push(node + '.setOrder(' + value + ');');
   }
 
   setFlexBasis(node: string, value: ValueWithUnit): void {

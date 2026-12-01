@@ -90,6 +90,7 @@ export class CppEmitter extends Emitter {
   emitTestPrologue(
     name: string,
     experiments: string[],
+    errata: string | null,
     disabled: boolean,
   ): void {
     this.push('TEST(YogaTest, ' + name + ') {');
@@ -107,6 +108,9 @@ export class CppEmitter extends Emitter {
           experiment +
           ', true);',
       );
+    }
+    if (errata != null) {
+      this.push('YGConfigSetErrata(config, YGErrata' + errata + ');');
     }
     this.push('');
   }
@@ -251,6 +255,10 @@ export class CppEmitter extends Emitter {
     this.push(
       'YGNodeStyleSetFlexShrink(' + node + ', ' + toValueCpp(value) + ');',
     );
+  }
+
+  setOrder(node: string, value: string): void {
+    this.push('YGNodeStyleSetOrder(' + node + ', ' + value + ');');
   }
 
   setFlexBasis(node: string, value: ValueWithUnit): void {

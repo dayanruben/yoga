@@ -19,6 +19,7 @@ interface TestCase {
   ltrLayout: LayoutNode;
   rtlLayout: LayoutNode;
   experiments: string[];
+  errata: string | null;
   disabled: boolean;
 }
 
@@ -69,6 +70,7 @@ export default abstract class Emitter {
   abstract emitTestPrologue(
     name: string,
     experiments: string[],
+    errata: string | null,
     disabled: boolean,
   ): void;
   abstract emitTestEpilogue(experiments: string[]): void;
@@ -108,6 +110,7 @@ export default abstract class Emitter {
   abstract setBoxSizing(node: string, value: string): void;
   abstract setFlexGrow(node: string, value: string): void;
   abstract setFlexShrink(node: string, value: string): void;
+  abstract setOrder(node: string, value: string): void;
   abstract setFlexBasis(node: string, value: ValueWithUnit): void;
   abstract setWidth(node: string, value: ValueWithUnit): void;
   abstract setHeight(node: string, value: ValueWithUnit): void;
@@ -137,6 +140,7 @@ export default abstract class Emitter {
       this.emitTestPrologue(
         testCase.name,
         testCase.experiments,
+        testCase.errata,
         testCase.disabled,
       );
 

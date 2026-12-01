@@ -172,6 +172,10 @@ export function applyStyles(
         }
         break;
 
+      case 'order':
+        emitter.setOrder(nodeName, value);
+        break;
+
       case 'flex-basis': {
         const parsed = parseCssLength(value);
         if (parsed != null) emitter.setFlexBasis(nodeName, parsed);
@@ -194,14 +198,14 @@ export function applyStyles(
         break;
       }
       case 'min-width': {
-        if (value !== '0' && value !== '0px' && value !== 'auto') {
+        if (value !== 'auto') {
           const parsed = parseCssLength(value);
           if (parsed != null) emitter.setMinWidth(nodeName, parsed);
         }
         break;
       }
       case 'min-height': {
-        if (value !== '0' && value !== '0px' && value !== 'auto') {
+        if (value !== 'auto') {
           const parsed = parseCssLength(value);
           if (parsed != null) emitter.setMinHeight(nodeName, parsed);
         }
