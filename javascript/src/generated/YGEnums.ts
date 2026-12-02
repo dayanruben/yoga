@@ -63,6 +63,11 @@ export enum Errata {
   AbsolutePercentAgainstInnerSize = 4,
   MinSizeUndefinedInsteadOfAuto = 8,
   FlexFirstPassUsesRunningTotals = 16,
+  FitContentRowKeepsMaxContentWidth = 32,
+  PercentHeightAgainstIndefiniteOwner = 64,
+  FlexFromClampedFlexBasis = 256,
+  ContentSizedPercentWidthUnresolved = 512,
+  FlexItemPercentMinMaxAgainstContainerOwner = 128,
   All = 2147483647,
   Classic = 2147483646,
 }
@@ -130,6 +135,7 @@ export enum Overflow {
   Visible = 0,
   Hidden = 1,
   Scroll = 2,
+  Clip = 3,
 }
 
 export enum PositionType {
@@ -192,6 +198,11 @@ const constants = {
   ERRATA_ABSOLUTE_PERCENT_AGAINST_INNER_SIZE: Errata.AbsolutePercentAgainstInnerSize,
   ERRATA_MIN_SIZE_UNDEFINED_INSTEAD_OF_AUTO: Errata.MinSizeUndefinedInsteadOfAuto,
   ERRATA_FLEX_FIRST_PASS_USES_RUNNING_TOTALS: Errata.FlexFirstPassUsesRunningTotals,
+  ERRATA_FIT_CONTENT_ROW_KEEPS_MAX_CONTENT_WIDTH: Errata.FitContentRowKeepsMaxContentWidth,
+  ERRATA_PERCENT_HEIGHT_AGAINST_INDEFINITE_OWNER: Errata.PercentHeightAgainstIndefiniteOwner,
+  ERRATA_FLEX_FROM_CLAMPED_FLEX_BASIS: Errata.FlexFromClampedFlexBasis,
+  ERRATA_CONTENT_SIZED_PERCENT_WIDTH_UNRESOLVED: Errata.ContentSizedPercentWidthUnresolved,
+  ERRATA_FLEX_ITEM_PERCENT_MIN_MAX_AGAINST_CONTAINER_OWNER: Errata.FlexItemPercentMinMaxAgainstContainerOwner,
   ERRATA_ALL: Errata.All,
   ERRATA_CLASSIC: Errata.Classic,
   EXPERIMENTAL_FEATURE_WEB_FLEX_BASIS: ExperimentalFeature.WebFlexBasis,
@@ -232,6 +243,7 @@ const constants = {
   OVERFLOW_VISIBLE: Overflow.Visible,
   OVERFLOW_HIDDEN: Overflow.Hidden,
   OVERFLOW_SCROLL: Overflow.Scroll,
+  OVERFLOW_CLIP: Overflow.Clip,
   POSITION_TYPE_STATIC: PositionType.Static,
   POSITION_TYPE_RELATIVE: PositionType.Relative,
   POSITION_TYPE_ABSOLUTE: PositionType.Absolute,

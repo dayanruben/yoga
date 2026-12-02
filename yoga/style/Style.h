@@ -32,7 +32,7 @@
 #include <yoga/numeric/FloatOptional.h>
 #include <yoga/style/GridLine.h>
 #include <yoga/style/GridStyle.h>
-#include <yoga/style/GridTrack.h>
+#include <yoga/style/GridTrackSize.h>
 #include <yoga/style/StyleLength.h>
 #include <yoga/style/StyleSizeLength.h>
 #include <yoga/style/StyleValuePool.h>
@@ -376,6 +376,21 @@ class YG_EXPORT Style {
 
   bool hasPercentPadding() const {
     return anyIsPercent(padding_);
+  }
+
+  bool hasPercentHorizontalPosition() const {
+    for (const Edge edge :
+         {Edge::Left,
+          Edge::Right,
+          Edge::Start,
+          Edge::End,
+          Edge::Horizontal,
+          Edge::All}) {
+      if (position_[yoga::to_underlying(edge)].isPercent()) {
+        return true;
+      }
+    }
+    return false;
   }
 
   FloatOptional aspectRatio() const {
