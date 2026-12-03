@@ -20,10 +20,36 @@ export type GridTrackValue =
   | {type: 'auto'}
   | {type: 'points'; value: number}
   | {type: 'percent'; value: number}
-  | {type: 'fr'; value: number};
+  | {type: 'fr'; value: number}
+  | {type: 'max-content'}
+  | {type: 'fit-content'; value: number};
 
 export type GridTrack =
   GridTrackValue | {type: 'minmax'; min: GridTrackValue; max: GridTrackValue};
+
+// The tracks of a `repeat(auto-fill | auto-fit, ...)` appear once in the list.
+export type GridAutoRepeat = {
+  type: 'auto-fill' | 'auto-fit';
+  startIndex: number;
+  trackCount: number;
+};
+
+export type GridTrackList = {tracks: GridTrack[]; autoRepeat?: GridAutoRepeat};
+
+// An area of grid-template-areas, as the 1-based grid lines that bound it.
+export type GridNamedArea = {
+  name: string;
+  rowStart: number;
+  rowEnd: number;
+  columnStart: number;
+  columnEnd: number;
+};
+
+export type GridTemplateAreas = {
+  rowCount: number;
+  columnCount: number;
+  areas: GridNamedArea[];
+};
 
 export type ParsedStyles = Map<string, string>;
 

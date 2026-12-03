@@ -9,8 +9,10 @@
 
 #include <yoga/algorithm/grid/LinePlacement.h>
 #include <yoga/debug/AssertFatal.h>
+#include <yoga/enums/GridAutoFlow.h>
 #include <yoga/node/Node.h>
 #include <yoga/style/GridLine.h>
+#include <yoga/style/GridTemplateAreas.h>
 
 #include <algorithm>
 #include <array>
@@ -50,16 +52,83 @@ const AutoPlacement::AutoPlacementItem* findOverlap(
 
 // 8.5. Grid Item Placement Algorithm
 // https://www.w3.org/TR/css-grid-1/#auto-placement-algo
-AutoPlacement AutoPlacement::performAutoPlacement(Node* node) {
+AutoPlacement AutoPlacement::performAutoPlacement(
+    Node* node,
+    size_t explicitColumnCount,
+    size_t explicitRowCount) {
   std::vector<AutoPlacementItem> items;
   items.reserve(node->getChildCount());
 
   int32_t minColumnStart = 0;
   int32_t minRowStart = 0;
-  int32_t maxColumnEnd =
-      static_cast<int32_t>(node->style().gridTemplateColumns().size());
-  int32_t maxRowEnd =
-      static_cast<int32_t>(node->style().gridTemplateRows().size());
+  // Column flow is row flow with the axes exchanged. In column flow the
+  // algorithm below runs on the transposed grid: what it calls a column is a
+  // row of the grid, and the placements are transposed back at the end.
+  const GridAutoFlow autoFlow = node->style().gridAutoFlow();
+  const bool isColumnFlow =
+      autoFlow == GridAutoFlow::Column || autoFlow == GridAutoFlow::ColumnDense;
+  // The lines of an item's placement. An item placed by name has the lines of
+  // its area (css-grid-1 §8.3). A name that no area has refers to implicit
+  // lines of that name, which every implicit line is taken to have. The first
+  // one is the line after the explicit grid's last, so the item goes in the
+  // second track past the explicit grid.
+  struct ItemLines {
+    GridLine columnStart;
+    GridLine columnEnd;
+    GridLine rowStart;
+    GridLine rowEnd;
+  };
+  const auto& templateAreas = node->style().gridTemplateAreas();
+  const auto firstImplicitColumnLine =
+      static_cast<int32_t>(explicitColumnCount) + 2;
+  const auto firstImplicitRowLine = static_cast<int32_t>(explicitRowCount) + 2;
+  const auto linesOf = [&](const Node* child) {
+    const auto& style = child->style();
+    ItemLines lines{
+        .columnStart = style.gridColumnStart(),
+        .columnEnd = style.gridColumnEnd(),
+        .rowStart = style.gridRowStart(),
+        .rowEnd = style.gridRowEnd()};
+    if (!style.gridArea().empty()) {
+      const auto* area = templateAreas.find(style.gridArea());
+      lines = area != nullptr
+          ? ItemLines{.columnStart = GridLine::fromInteger(area->columnStart), .columnEnd = GridLine::fromInteger(area->columnEnd), .rowStart = GridLine::fromInteger(area->rowStart), .rowEnd = GridLine::fromInteger(area->rowEnd)}
+          : ItemLines{
+                .columnStart = GridLine::fromInteger(firstImplicitColumnLine),
+                .columnEnd = GridLine::fromInteger(firstImplicitColumnLine + 1),
+                .rowStart = GridLine::fromInteger(firstImplicitRowLine),
+                .rowEnd = GridLine::fromInteger(firstImplicitRowLine + 1)};
+    }
+    if (isColumnFlow) {
+      std::swap(lines.columnStart, lines.rowStart);
+      std::swap(lines.columnEnd, lines.rowEnd);
+    }
+    return lines;
+  };
+  const auto columnStartOf = [&](const Node* child) {
+    return linesOf(child).columnStart;
+  };
+  const auto columnEndOf = [&](const Node* child) {
+    return linesOf(child).columnEnd;
+  };
+  const auto rowStartOf = [&](const Node* child) {
+    return linesOf(child).rowStart;
+  };
+  const auto rowEndOf = [&](const Node* child) {
+    return linesOf(child).rowEnd;
+  };
+  if (isColumnFlow) {
+    std::swap(explicitColumnCount, explicitRowCount);
+  }
+
+  auto maxColumnEnd = static_cast<int32_t>(explicitColumnCount);
+  auto maxRowEnd = static_cast<int32_t>(explicitRowCount);
+
+  // Dense packing places each item in the first free area, and sparse packing
+  // in the first one after the items placed before it
+  // https://www.w3.org/TR/css-grid-1/#auto-placement-algo
+  const bool isDense = autoFlow == GridAutoFlow::RowDense ||
+      autoFlow == GridAutoFlow::ColumnDense;
 
   // Records a placed grid area and updates the running grid bounds.
   const auto recordGridArea = [&](const AutoPlacementItem& area) {
@@ -77,9 +146,8 @@ AutoPlacement AutoPlacement::performAutoPlacement(Node* node) {
   };
 
   const auto explicitColumnLineCount =
-      static_cast<int32_t>(node->style().gridTemplateColumns().size() + 1);
-  const auto explicitRowLineCount =
-      static_cast<int32_t>(node->style().gridTemplateRows().size() + 1);
+      static_cast<int32_t>(explicitColumnCount + 1);
+  const auto explicitRowLineCount = static_cast<int32_t>(explicitRowCount + 1);
 
   // Step 1: Position anything that is not auto-positioned. An item has a
   // definite position in an axis when its start or end is a line number.
@@ -88,10 +156,10 @@ AutoPlacement AutoPlacement::performAutoPlacement(Node* node) {
       continue;
     }
 
-    const auto& gridItemColumnStart = child->style().gridColumnStart();
-    const auto& gridItemColumnEnd = child->style().gridColumnEnd();
-    const auto& gridItemRowStart = child->style().gridRowStart();
-    const auto& gridItemRowEnd = child->style().gridRowEnd();
+    const auto& gridItemColumnStart = columnStartOf(child);
+    const auto& gridItemColumnEnd = columnEndOf(child);
+    const auto& gridItemRowStart = rowStartOf(child);
+    const auto& gridItemRowEnd = rowEndOf(child);
     const bool hasDefiniteColumn = isDefiniteLine(gridItemColumnStart) ||
         isDefiniteLine(gridItemColumnEnd);
     const bool hasDefiniteRow =
@@ -120,8 +188,8 @@ AutoPlacement AutoPlacement::performAutoPlacement(Node* node) {
     if (!isPlaceable(child)) {
       continue;
     }
-    const auto& gridItemColumnStart = child->style().gridColumnStart();
-    const auto& gridItemColumnEnd = child->style().gridColumnEnd();
+    const auto& gridItemColumnStart = columnStartOf(child);
+    const auto& gridItemColumnEnd = columnEndOf(child);
     if (isDefiniteLine(gridItemColumnStart) ||
         isDefiniteLine(gridItemColumnEnd)) {
       const auto columnPlacement = resolveLinePlacement(
@@ -129,8 +197,7 @@ AutoPlacement AutoPlacement::performAutoPlacement(Node* node) {
       minColumnStart = std::min(minColumnStart, columnPlacement.start);
       maxColumnEnd = std::max(maxColumnEnd, columnPlacement.end);
     } else if (
-        isDefiniteLine(child->style().gridRowStart()) ||
-        isDefiniteLine(child->style().gridRowEnd())) {
+        isDefiniteLine(rowStartOf(child)) || isDefiniteLine(rowEndOf(child))) {
       rowLockedItemCount++;
     }
   }
@@ -138,7 +205,7 @@ AutoPlacement AutoPlacement::performAutoPlacement(Node* node) {
   // Step 2: Process the items locked to a given row (definite row, no definite
   // column), placing each into the first non-overlapping slot to its right.
   // The column after the last item this step placed in each row, sorted by
-  // row: a later item in the same row goes past it.
+  // row: in sparse packing a later item in the same row goes past it.
   std::vector<std::pair<int32_t, int32_t>> nextColumnByRow;
   nextColumnByRow.reserve(rowLockedItemCount);
   for (Node* child : node->getLayoutChildren()) {
@@ -146,10 +213,10 @@ AutoPlacement AutoPlacement::performAutoPlacement(Node* node) {
       continue;
     }
 
-    const auto& gridItemColumnStart = child->style().gridColumnStart();
-    const auto& gridItemColumnEnd = child->style().gridColumnEnd();
-    const auto& gridItemRowStart = child->style().gridRowStart();
-    const auto& gridItemRowEnd = child->style().gridRowEnd();
+    const auto& gridItemColumnStart = columnStartOf(child);
+    const auto& gridItemColumnEnd = columnEndOf(child);
+    const auto& gridItemRowStart = rowStartOf(child);
+    const auto& gridItemRowEnd = rowEndOf(child);
     const bool hasDefiniteColumn = isDefiniteLine(gridItemColumnStart) ||
         isDefiniteLine(gridItemColumnEnd);
     const bool hasDefiniteRow =
@@ -176,7 +243,7 @@ AutoPlacement AutoPlacement::performAutoPlacement(Node* node) {
         nextColumn = nextColumnByRow.insert(
             nextColumn, std::pair{rowStart, minColumnStart});
       }
-      auto columnStart = nextColumn->second;
+      auto columnStart = isDense ? minColumnStart : nextColumn->second;
       auto columnEnd = columnStart + columnSpan;
 
       while (const auto* overlap =
@@ -200,8 +267,8 @@ AutoPlacement AutoPlacement::performAutoPlacement(Node* node) {
   // item without a definite column
   auto largestColumnSpan = 1;
   for (Node* child : node->getLayoutChildren()) {
-    const auto& gridItemColumnStart = child->style().gridColumnStart();
-    const auto& gridItemColumnEnd = child->style().gridColumnEnd();
+    const auto& gridItemColumnStart = columnStartOf(child);
+    const auto& gridItemColumnEnd = columnEndOf(child);
     if (isPlaceable(child) && !isDefiniteLine(gridItemColumnStart) &&
         !isDefiniteLine(gridItemColumnEnd)) {
       largestColumnSpan = std::max(
@@ -225,10 +292,10 @@ AutoPlacement AutoPlacement::performAutoPlacement(Node* node) {
       continue;
     }
 
-    const auto& gridItemColumnStart = child->style().gridColumnStart();
-    const auto& gridItemColumnEnd = child->style().gridColumnEnd();
-    const auto& gridItemRowStart = child->style().gridRowStart();
-    const auto& gridItemRowEnd = child->style().gridRowEnd();
+    const auto& gridItemColumnStart = columnStartOf(child);
+    const auto& gridItemColumnEnd = columnEndOf(child);
+    const auto& gridItemRowStart = rowStartOf(child);
+    const auto& gridItemRowEnd = rowEndOf(child);
     // Steps 1 and 2 placed every item with a definite row
     if (isDefiniteLine(gridItemRowStart) || isDefiniteLine(gridItemRowEnd)) {
       continue;
@@ -247,11 +314,14 @@ AutoPlacement AutoPlacement::performAutoPlacement(Node* node) {
       const auto columnStart = columnPlacement.start;
       const auto columnEnd = columnPlacement.end;
 
-      // Set the cursor to the item's column-start line; if that moves the
-      // cursor backwards, advance to the next row.
+      // Set the cursor to the item's column-start line. In dense packing the
+      // search starts from the first row; in sparse packing, if that moves
+      // the cursor backwards, advance to the next row.
       const auto previousColumnPosition = autoPlacementCursor[0];
       autoPlacementCursor[0] = columnStart;
-      if (autoPlacementCursor[0] < previousColumnPosition) {
+      if (isDense) {
+        autoPlacementCursor[1] = minRowStart;
+      } else if (autoPlacementCursor[0] < previousColumnPosition) {
         autoPlacementCursor[1]++;
       }
 
@@ -278,6 +348,10 @@ AutoPlacement AutoPlacement::performAutoPlacement(Node* node) {
     else {
       const auto itemColumnSpan = columnPlacement.span;
       const auto itemRowSpan = rowPlacement.span;
+
+      if (isDense) {
+        autoPlacementCursor = {minColumnStart, minRowStart};
+      }
 
       bool foundPosition = false;
       while (!foundPosition) {
@@ -312,6 +386,15 @@ AutoPlacement AutoPlacement::performAutoPlacement(Node* node) {
     }
   }
 
+  if (isColumnFlow) {
+    for (auto& item : items) {
+      std::swap(item.columnStart, item.rowStart);
+      std::swap(item.columnEnd, item.rowEnd);
+    }
+    std::swap(minColumnStart, minRowStart);
+    std::swap(maxColumnEnd, maxRowEnd);
+  }
+
   return AutoPlacement{
       .gridItems = std::move(items),
       .minColumnStart = minColumnStart,
@@ -321,9 +404,16 @@ AutoPlacement AutoPlacement::performAutoPlacement(Node* node) {
 }
 
 ResolvedAutoPlacement ResolvedAutoPlacement::resolveGridItemPlacements(
-    Node* node) {
-  const AutoPlacement autoPlacement = AutoPlacement::performAutoPlacement(node);
+    Node* node,
+    size_t explicitColumnCount,
+    size_t explicitRowCount) {
+  return resolveGridItemPlacements(
+      AutoPlacement::performAutoPlacement(
+          node, explicitColumnCount, explicitRowCount));
+}
 
+ResolvedAutoPlacement ResolvedAutoPlacement::resolveGridItemPlacements(
+    const AutoPlacement& autoPlacement) {
   const int32_t minColumnStart = autoPlacement.minColumnStart;
   const int32_t minRowStart = autoPlacement.minRowStart;
 

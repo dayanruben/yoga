@@ -7,7 +7,13 @@
  * @format
  */
 
-import type {ValueWithUnit, GridTrack, LayoutNode} from '../types.ts';
+import type {
+  ValueWithUnit,
+  GridAutoRepeat,
+  GridTemplateAreas,
+  GridTrack,
+  LayoutNode,
+} from '../types.ts';
 import {
   parseStyleAttribute,
   applyStyles,
@@ -22,6 +28,12 @@ interface TestCase {
   errata: string | null;
   disabled: boolean;
 }
+
+/**
+ * Thrown when a fixture uses a style that an emitter's binding does not
+ * expose, so that no test is generated in that language.
+ */
+export class UnsupportedStyleError extends Error {}
 
 /**
  * Abstract base class for language-specific test code emitters.
@@ -139,6 +151,27 @@ export default abstract class Emitter {
   abstract setGridRowStartSpan(node: string, value: number): void;
   abstract setGridRowEnd(node: string, value: number): void;
   abstract setGridRowEndSpan(node: string, value: number): void;
+
+  // Styles that only some bindings expose. An emitter overrides these once
+  // its binding does.
+  setGridAutoFlow(_node: string, _value: string): void {
+    throw new UnsupportedStyleError('grid-auto-flow');
+  }
+  setGridTemplateAreas(_node: string, _areas: GridTemplateAreas): void {
+    throw new UnsupportedStyleError('grid-template-areas');
+  }
+  setGridArea(_node: string, _name: string): void {
+    throw new UnsupportedStyleError('grid-area');
+  }
+  setGridTemplateColumnsAutoRepeat(
+    _node: string,
+    _repeat: GridAutoRepeat,
+  ): void {
+    throw new UnsupportedStyleError('an auto-repeat in grid-template-columns');
+  }
+  setGridTemplateRowsAutoRepeat(_node: string, _repeat: GridAutoRepeat): void {
+    throw new UnsupportedStyleError('an auto-repeat in grid-template-rows');
+  }
 
   /**
    * Generate test code for a complete fixture.

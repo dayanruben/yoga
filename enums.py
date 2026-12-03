@@ -71,7 +71,18 @@ ENUMS = {
         "FixFlexBasisFitContent",
     ],
     "Gutter": ["Column", "Row", "All"],
-    "GridTrackType": ["Auto", "Points", "Percent", "Fr", "Minmax"],
+    "GridTrackType": [
+        "Auto",
+        "Points",
+        "Percent",
+        "Fr",
+        "Minmax",
+        "MaxContent",
+        # Takes the limit, in points
+        "FitContent",
+    ],
+    "GridAutoFlow": ["Row", "RowDense", "Column", "ColumnDense"],
+    "GridAutoRepeat": ["None", "AutoFill", "AutoFit"],
     # Known incorrect behavior which can be enabled for compatibility
     "Errata": [
         # Default: Standards conformant mode
@@ -136,6 +147,21 @@ ENUMS = {
         # new configs to preserve the previous geometry. Clear this bit to
         # resolve them against the container.
         ("FlexItemPercentMinMaxAgainstContainerOwner", 1 << 7),
+        # Transfer a flex item's aspect ratio using its border box for either box
+        # sizing mode. Set by default to preserve existing layouts.
+        ("FlexAspectRatioUsesBorderBox", 1 << 10),
+        # Let the flex item's aspect ratio override definite and stretched cross
+        # sizes. Set by default to preserve existing layouts.
+        ("FlexAspectRatioOverridesCrossSize", 1 << 11),
+        # Keep Yoga's legacy distribution of free space, which floors a line's
+        # total grow factor to one, and the zero flex basis of a sole flexible
+        # item in a container with an exact main size. CSS gives the items that
+        # can still flex only the fraction of the initial free space that their
+        # flex factors give when those sum below one (css-flexbox-1 §9.7). Set
+        # by default on new configs to preserve existing layouts. Clear this bit
+        # to apply that fraction in each distribution pass, with the first pass
+        # dividing by one snapshot of the line's totals.
+        ("FlexFactorSumBelowOneIgnored", 1 << 12),
         # Enable all incorrect behavior (preserve compatibility)
         ("All", 0x7FFFFFFF),
         # Enable all errata except for "StretchFlexBasis" (Defaults behavior
@@ -155,6 +181,8 @@ KOTLIN_ENUM_NAMES = {
     "Errata",
     "ExperimentalFeature",
     "FlexDirection",
+    "GridAutoFlow",
+    "GridAutoRepeat",
     "GridTrackType",
     "Gutter",
     "Justify",

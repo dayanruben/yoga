@@ -293,7 +293,10 @@ TEST(YogaTest, config_errata_bitmask_add_remove_operations) {
       yoga::Errata::FlexFromClampedFlexBasis |
       yoga::Errata::PercentHeightAgainstIndefiniteOwner |
       yoga::Errata::ContentSizedPercentWidthUnresolved |
-      yoga::Errata::FlexItemPercentMinMaxAgainstContainerOwner;
+      yoga::Errata::FlexItemPercentMinMaxAgainstContainerOwner |
+      yoga::Errata::FlexAspectRatioUsesBorderBox |
+      yoga::Errata::FlexAspectRatioOverridesCrossSize |
+      yoga::Errata::FlexFactorSumBelowOneIgnored;
   ASSERT_EQ(config->getErrata(), defaultErrata);
   config->removeErrata(defaultErrata);
 

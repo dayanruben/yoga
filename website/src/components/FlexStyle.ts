@@ -26,6 +26,7 @@ import {
 import type {GridTrackValue} from 'yoga-layout';
 
 export type AlignContent =
+  | 'normal'
   | 'flex-start'
   | 'flex-end'
   | 'center'
@@ -38,6 +39,7 @@ export type AlignItems =
   'flex-start' | 'flex-end' | 'center' | 'stretch' | 'baseline';
 
 export type JustifyContent =
+  | 'normal'
   | 'flex-start'
   | 'flex-end'
   | 'center'
@@ -359,6 +361,8 @@ export function applyStyle(node: YogaNode, style: FlexStyle = {}): void {
 
 function alignContent(str?: AlignContent): Align {
   switch (str) {
+    case 'normal':
+      return Align.Auto;
     case 'flex-start':
       return Align.FlexStart;
     case 'flex-end':
@@ -457,6 +461,8 @@ function flexWrap(str?: 'wrap' | 'nowrap' | 'wrap-reverse'): Wrap {
 
 function justifyContent(str?: JustifyContent): Justify {
   switch (str) {
+    case 'normal':
+      return Justify.Auto;
     case 'flex-start':
       return Justify.FlexStart;
     case 'flex-end':
@@ -544,9 +550,16 @@ function parseGridTrackValue(track: string): GridTrackValue {
 
   const minmax = track.match(/^minmax\(([^,]+),([^,]+)\)$/);
   if (minmax) {
+    const min = parseGridTrackValue(minmax[1].trim());
+    // A flexible minimum is invalid (css-grid-1 §7.2.1)
+    if (min.type === GridTrackType.Fr) {
+      throw new Error(
+        `Invalid grid track value: ${track}. The minimum of minmax() cannot be an fr value.`,
+      );
+    }
     return {
       type: GridTrackType.Minmax,
-      min: parseGridTrackValue(minmax[1].trim()),
+      min,
       max: parseGridTrackValue(minmax[2].trim()),
     };
   }
